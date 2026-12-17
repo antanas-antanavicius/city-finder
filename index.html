@@ -1,0 +1,785 @@
+
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CityFinder – Atrask savo miestą</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: #f7f8fc;
+    color: #172033;
+}
+
+header {
+    background: white;
+    padding: 20px 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #eee;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: 800;
+    color: #6654e8;
+}
+
+.logo span {
+    color: #172033;
+}
+
+nav {
+    display: flex;
+    gap: 25px;
+    align-items: center;
+}
+
+nav a {
+    text-decoration: none;
+    color: #555;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+nav a:hover {
+    color: #6654e8;
+}
+
+.hero {
+    padding: 75px 20px 65px;
+    text-align: center;
+    background: linear-gradient(135deg, #eeeaff, #f8f8ff);
+}
+
+.hero h1 {
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    margin-bottom: 15px;
+}
+
+.hero h1 span {
+    color: #6654e8;
+}
+
+.hero p {
+    color: #687087;
+    margin-bottom: 30px;
+}
+
+.search-box {
+    background: white;
+    max-width: 750px;
+    margin: auto;
+    padding: 10px;
+    border-radius: 15px;
+    display: flex;
+    gap: 10px;
+    box-shadow: 0 8px 30px #33333312;
+}
+
+.search-box input,
+.search-box select {
+    border: none;
+    outline: none;
+    padding: 14px;
+    font-size: 14px;
+    min-width: 0;
+    background: white;
+}
+
+.search-box input {
+    flex: 1;
+}
+
+.search-box select {
+    border-left: 1px solid #eee;
+    width: 150px;
+}
+
+.search-box button {
+    background: #6654e8;
+    color: white;
+    border: none;
+    padding: 14px 25px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.container {
+    max-width: 1250px;
+    margin: auto;
+    padding: 50px 25px;
+}
+
+.section-title {
+    font-size: 25px;
+    font-weight: 800;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    color: #7b8294;
+    margin-bottom: 25px;
+    font-size: 14px;
+}
+
+.categories {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 15px;
+    margin-bottom: 45px;
+}
+
+.category {
+    background: white;
+    border: 2px solid transparent;
+    border-radius: 15px;
+    padding: 22px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.category:hover,
+.category.active {
+    border-color: #6654e8;
+    transform: translateY(-3px);
+    background: #f4f1ff;
+}
+
+.category .emoji {
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+.category p {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+
+.toolbar select {
+    padding: 12px;
+    border: 1px solid #e3e5ee;
+    border-radius: 9px;
+    background: white;
+}
+
+.businesses {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 22px;
+}
+
+.business-card {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid #eee;
+    transition: .2s;
+}
+
+.business-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px #0000000c;
+}
+
+.business-card img {
+    width: 100%;
+    height: 190px;
+    object-fit: cover;
+}
+
+.card-content {
+    padding: 19px;
+}
+
+.card-content h3 {
+    font-size: 17px;
+    margin-bottom: 9px;
+}
+
+.card-content p {
+    color: #737b8d;
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+.rating {
+    color: #e7a400;
+    font-weight: 700;
+}
+
+.card-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 15px;
+}
+
+.details-btn {
+    background: #6654e8;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.favorite {
+    border: none;
+    background: transparent;
+    font-size: 23px;
+    cursor: pointer;
+}
+
+#map {
+    height: 400px;
+    border-radius: 16px;
+    z-index: 1;
+}
+
+.empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 50px;
+    background: white;
+    border-radius: 15px;
+    color: #777;
+}
+
+footer {
+    background: #171d31;
+    color: white;
+    padding: 45px 20px;
+    text-align: center;
+    margin-top: 50px;
+}
+
+footer p {
+    color: #aab0c1;
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+@media(max-width: 650px) {
+    header {
+        padding: 17px 5%;
+    }
+
+    nav {
+        gap: 12px;
+    }
+
+    nav a {
+        font-size: 12px;
+    }
+
+    .search-box {
+        flex-wrap: wrap;
+    }
+
+    .search-box input {
+        width: 100%;
+        flex-basis: 100%;
+    }
+
+    .search-box select {
+        flex: 1;
+        width: auto;
+    }
+
+    .search-box button {
+        flex: 1;
+    }
+
+    .hero {
+        padding: 55px 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">City<span>Finder.</span></div>
+
+    <nav>
+        <a href="#home">Pradžia</a>
+        <a href="#businesses">Verslai</a>
+        <a href="#map-section">Žemėlapis</a>
+    </nav>
+</header>
+
+<section class="hero" id="home">
+    <h1>Atrask viską <span>savo mieste.</span></h1>
+
+    <p>Restoranai, grožio salonai, parduotuvės ir tūkstančiai kitų vietų.</p>
+
+    <div class="search-box">
+        <input id="searchInput"
+               type="text"
+               placeholder="Ko ieškai? Pvz. nagų salonas...">
+
+        <select id="citySelect">
+            <option value="Panevėžys">Panevėžys</option>
+            <option value="Vilnius">Vilnius</option>
+            <option value="Kaunas">Kaunas</option>
+        </select>
+
+        <button onclick="searchBusinesses()">Ieškoti</button>
+    </div>
+</section>
+
+<main class="container">
+
+    <h2 class="section-title">Naršyti kategorijas</h2>
+    <p class="subtitle">Pasirink, kokios vietos ieškai.</p>
+
+    <div class="categories" id="categories">
+
+        <div class="category active" onclick="filterCategory('Visi',this)">
+            <div class="emoji">🌍</div>
+            <p>Visi</p>
+        </div>
+
+        <div class="category" onclick="filterCategory('Grožis',this)">
+            <div class="emoji">💅</div>
+            <p>Grožis</p>
+        </div>
+
+        <div class="category" onclick="filterCategory('Restoranai',this)">
+            <div class="emoji">🍕</div>
+            <p>Restoranai</p>
+        </div>
+
+        <div class="category" onclick="filterCategory('Kirpyklos',this)">
+            <div class="emoji">💈</div>
+            <p>Kirpyklos</p>
+        </div>
+
+        <div class="category" onclick="filterCategory('Sportas',this)">
+            <div class="emoji">🏋️</div>
+            <p>Sportas</p>
+        </div>
+
+        <div class="category" onclick="filterCategory('Automobiliai',this)">
+            <div class="emoji">🚗</div>
+            <p>Automobiliai</p>
+        </div>
+
+        <div class="category" onclick="filterCategory('Sveikata',this)">
+            <div class="emoji">🏥</div>
+            <p>Sveikata</p>
+        </div>
+
+        <div class="category" onclick="filterCategory('Parduotuvės',this)">
+            <div class="emoji">🛍️</div>
+            <p>Parduotuvės</p>
+        </div>
+
+    </div>
+
+    <section id="businesses">
+
+        <h2 class="section-title">Atrask miesto verslus</h2>
+        <p class="subtitle" id="resultCount">Verslai tavo mieste.</p>
+
+        <div class="toolbar">
+            <strong>Visos vietos</strong>
+
+            <select id="sortSelect" onchange="renderBusinesses()">
+                <option value="default">Numatytasis rūšiavimas</option>
+                <option value="rating">Geriausiai įvertinti</option>
+                <option value="name">Pagal pavadinimą</option>
+            </select>
+        </div>
+
+        <div class="businesses" id="businessList"></div>
+
+    </section>
+
+    <section id="map-section" style="margin-top:60px">
+
+        <h2 class="section-title">Rask vietas žemėlapyje</h2>
+        <p class="subtitle">Peržiūrėk, kur yra pasirinkti verslai.</p>
+
+        <div id="map"></div>
+
+    </section>
+
+</main>
+
+<footer>
+    <div class="logo">CityFinder.</div>
+    <p>Atrask daugiau. Patirk daugiau. Pažink savo miestą.</p>
+    <p>© 2026 CityFinder. Visos teisės saugomos.</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// DEMONSTRACINIAI DUOMENYS
+// Tai pavyzdiniai įrašai, o ne patvirtinti realūs verslai.
+
+const businesses = [
+
+{
+    name:"Beauty Studio",
+    category:"Grožis",
+    city:"Panevėžys",
+    rating:4.9,
+    address:"Panevėžys, miesto centras",
+    description:"Manikiūras, pedikiūras ir nagų dizainas.",
+    image:"https://images.unsplash.com/photo-1604654894610-df63bc536371?w=700",
+    lat:55.733,
+    lng:24.358
+},
+
+{
+    name:"Italian Restaurant",
+    category:"Restoranai",
+    city:"Panevėžys",
+    rating:4.8,
+    address:"Panevėžys, miesto centras",
+    description:"Itališka virtuvė, picos ir makaronai.",
+    image:"https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=700",
+    lat:55.731,
+    lng:24.365
+},
+
+{
+    name:"Modern Barber",
+    category:"Kirpyklos",
+    city:"Panevėžys",
+    rating:4.7,
+    address:"Panevėžys, miesto centras",
+    description:"Vyrų kirpimas ir barzdos priežiūra.",
+    image:"https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=700",
+    lat:55.738,
+    lng:24.352
+},
+
+{
+    name:"Fitness Club",
+    category:"Sportas",
+    city:"Panevėžys",
+    rating:4.6,
+    address:"Panevėžys, miesto centras",
+    description:"Sporto salė ir asmeninės treniruotės.",
+    image:"https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=700",
+    lat:55.728,
+    lng:24.347
+},
+
+{
+    name:"Auto Service",
+    category:"Automobiliai",
+    city:"Panevėžys",
+    rating:4.5,
+    address:"Panevėžys, miesto centras",
+    description:"Automobilių remontas ir diagnostika.",
+    image:"https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=700",
+    lat:55.741,
+    lng:24.370
+},
+
+{
+    name:"Health Center",
+    category:"Sveikata",
+    city:"Vilnius",
+    rating:4.8,
+    address:"Vilnius, miesto centras",
+    description:"Sveikatos ir konsultacijų paslaugos.",
+    image:"https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=700",
+    lat:54.687,
+    lng:25.279
+},
+
+{
+    name:"Coffee House",
+    category:"Restoranai",
+    city:"Vilnius",
+    rating:4.9,
+    address:"Vilnius, miesto centras",
+    description:"Kava, desertai ir jauki aplinka.",
+    image:"https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=700",
+    lat:54.682,
+    lng:25.286
+},
+
+{
+    name:"Fashion Store",
+    category:"Parduotuvės",
+    city:"Kaunas",
+    rating:4.6,
+    address:"Kaunas, miesto centras",
+    description:"Drabužiai ir aksesuarai.",
+    image:"https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700",
+    lat:54.898,
+    lng:23.904
+}
+
+];
+
+let selectedCategory = "Visi";
+let map;
+let markers = [];
+
+function getVisibleBusinesses() {
+
+    const search = document.getElementById("searchInput")
+        .value.toLowerCase().trim();
+
+    const city = document.getElementById("citySelect").value;
+
+    let filtered = businesses.filter(b => {
+
+        const matchesCity = b.city === city;
+
+        const matchesCategory =
+            selectedCategory === "Visi" ||
+            b.category === selectedCategory;
+
+        const matchesSearch =
+            b.name.toLowerCase().includes(search) ||
+            b.category.toLowerCase().includes(search) ||
+            b.description.toLowerCase().includes(search);
+
+        return matchesCity && matchesCategory && matchesSearch;
+
+    });
+
+    const sort = document.getElementById("sortSelect").value;
+
+    if(sort === "rating") {
+        filtered.sort((a,b) => b.rating - a.rating);
+    }
+
+    if(sort === "name") {
+        filtered.sort((a,b) => a.name.localeCompare(b.name));
+    }
+
+    return filtered;
+}
+
+function renderBusinesses() {
+
+    const list = document.getElementById("businessList");
+    const results = getVisibleBusinesses();
+
+    list.innerHTML = "";
+
+    document.getElementById("resultCount").textContent =
+        "Rasta vietų: " + results.length +
+        " (demonstraciniai duomenys)";
+
+    if(results.length === 0) {
+
+        list.innerHTML = `
+            <div class="empty">
+                <h3>Nieko neradome 🔎</h3>
+                <p>Pabandyk pakeisti paiešką arba kategoriją.</p>
+            </div>
+        `;
+
+    } else {
+
+        results.forEach((business,index) => {
+
+            const card = document.createElement("div");
+            card.className = "business-card";
+
+            card.innerHTML = `
+                <img src="${business.image}"
+                     alt="${business.name}"
+                     onerror="this.src='https://placehold.co/700x400?text=CityFinder'">
+
+                <div class="card-content">
+
+                    <h3>${business.name}</h3>
+
+                    <p>📍 ${business.city}</p>
+
+                    <p>${business.category}</p>
+
+                    <p>${business.description}</p>
+
+                    <div class="rating">
+                        ★ ${business.rating} / 5
+                    </div>
+
+                    <div class="card-bottom">
+                        <button class="details-btn"
+                            onclick="showDetails(${businesses.indexOf(business)})">
+                            Daugiau informacijos
+                        </button>
+
+                        <button class="favorite"
+                            onclick="toggleFavorite(this)"
+                            title="Pridėti prie mėgstamiausių">
+                            ♡
+                        </button>
+                    </div>
+
+                </div>
+            `;
+
+            list.appendChild(card);
+
+        });
+
+    }
+
+    updateMap(results);
+
+}
+
+function filterCategory(category,element) {
+
+    selectedCategory = category;
+
+    document.querySelectorAll(".category").forEach(c => {
+        c.classList.remove("active");
+    });
+
+    element.classList.add("active");
+
+    renderBusinesses();
+
+}
+
+function searchBusinesses() {
+    renderBusinesses();
+
+    document.getElementById("businesses")
+        .scrollIntoView({behavior:"smooth"});
+}
+
+function toggleFavorite(button) {
+
+    if(button.textContent === "♡") {
+        button.textContent = "♥";
+        button.style.color = "#ed4b75";
+    } else {
+        button.textContent = "♡";
+        button.style.color = "";
+    }
+
+}
+
+function showDetails(index) {
+
+    const b = businesses[index];
+
+    alert(
+        "VERSLO INFORMACIJA\n\n" +
+        b.name + "\n\n" +
+        "Kategorija: " + b.category + "\n" +
+        "Miestas: " + b.city + "\n" +
+        "Adresas: " + b.address + "\n" +
+        "Įvertinimas: " + b.rating + "\n\n" +
+        b.description
+    );
+
+}
+
+function updateMap(results) {
+
+    if(!map) return;
+
+    markers.forEach(marker => map.removeLayer(marker));
+    markers = [];
+
+    results.forEach(b => {
+
+        const marker = L.marker([b.lat,b.lng])
+            .addTo(map)
+            .bindPopup(
+                "<b>" + b.name + "</b><br>" +
+                b.category + "<br>" +
+                "★ " + b.rating
+            );
+
+        markers.push(marker);
+
+    });
+
+    if(results.length > 0) {
+
+        const group = L.featureGroup(markers);
+        map.fitBounds(group.getBounds().pad(0.2));
+
+    } else {
+
+        const city = document.getElementById("citySelect").value;
+
+        const centers = {
+            "Panevėžys":[55.733,24.358],
+            "Vilnius":[54.687,25.279],
+            "Kaunas":[54.898,23.904]
+        };
+
+        map.setView(centers[city],13);
+
+    }
+
+}
+
+// ŽEMĖLAPIS
+
+map = L.map("map").setView([55.733,24.358],13);
+
+L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+        attribution: '&copy; OpenStreetMap contributors'
+    }
+).addTo(map);
+
+// PAIEŠKOS ĮVYKIAI
+
+document.getElementById("searchInput")
+    .addEventListener("input",renderBusinesses);
+
+document.getElementById("citySelect")
+    .addEventListener("change",renderBusinesses);
+
+// PRADINIS RODINYS
+
+renderBusinesses();
+
+</script>
+
+</body>
+</html>
